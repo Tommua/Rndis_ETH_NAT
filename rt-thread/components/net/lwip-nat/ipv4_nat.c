@@ -197,6 +197,7 @@ static ip_nat_entries_udp_t *ip_nat_udp_lookup_outgoing(ip_nat_conf_t *nat_confi
                                                          const struct ip_hdr *iphdr, const struct udp_hdr *udphdr,
                                                          u8_t allocate);
 
+static void *nat_arg = NULL;
 /**
  * Timer callback function that calls ip_nat_tmr() and reschedules itself.
  *
@@ -209,7 +210,7 @@ nat_timer(void *arg)
   LWIP_DEBUGF(TIMERS_DEBUG, ("tcpip: nat_timer()\n"));
 
   ip_nat_tmr();
-  sys_timeout(LWIP_NAT_TMR_INTERVAL_SEC * 1000, nat_timer, NULL);
+  sys_timeout(LWIP_NAT_TMR_INTERVAL_SEC * 1000, nat_timer, nat_arg);
 }
 
 /** Initialize this module */
@@ -235,7 +236,7 @@ ip_nat_init(void)
   rt_enter_critical();
 
   /* add a lwip timer for NAT */
-  sys_timeout(LWIP_NAT_TMR_INTERVAL_SEC * 1000, nat_timer, NULL);
+  sys_timeout(LWIP_NAT_TMR_INTERVAL_SEC * 1000, nat_timer, nat_arg);
 
   /* un-protect */
   rt_exit_critical();
@@ -292,6 +293,14 @@ ip_nat_add(const ip_nat_entry_t *new_entry)
   return err;
 }
 
+
+static void nat_cleanup(void)
+{
+    sys_untimeout(nat_timer, nat_arg);
+		sys_check_timeouts();
+		rt_kprintf("======> nat_cleanup finished!\n");
+}
+
 /** Remove a NAT entry previously added by 'ip_nat_add()'.
  *
  * @param remove_entry describes the entry to remove
@@ -324,6 +333,7 @@ ip_nat_remove(const ip_nat_entry_t *remove_entry)
       }
       /* free 'cur' or there will be a memory leak */
       ip_nat_free(cur);
+			nat_cleanup();
       return;
     } else {
       previous = cur;

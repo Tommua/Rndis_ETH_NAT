@@ -46,14 +46,16 @@ static void set_ip4_nat(void)
   IP4_ADDR(&nat_entry.source_netmask, 255, 255, 255, 0);
 	
 	// WAN nat info
-  IP4_ADDR(&nat_entry.dest_net, ip4_addr1(&out_if->ip_addr), ip4_addr2(&out_if->ip_addr), 0, 0);
-	IP4_ADDR(&nat_entry.dest_netmask, 255, 255, 0, 0);
+  IP4_ADDR(&nat_entry.dest_net, ip4_addr1(&out_if->ip_addr), ip4_addr2(&out_if->ip_addr), ip4_addr2(&out_if->ip_addr), 0);
+	IP4_ADDR(&nat_entry.dest_netmask, 255, 255, 255, 0);
 
 	ip_nat_add(&nat_entry);
 
 	etharp_add_static_entry(&out_if->ip_addr, (struct eth_addr*)out_if->hwaddr);
 	etharp_add_static_entry(&in_if->ip_addr, (struct eth_addr*)in_if->hwaddr);
 	etharp_add_static_entry(&in_if->gw, (struct eth_addr*)in_if->hwaddr);
+	
+	rt_kprintf("======> add nat info finished!\n");
 	
 //	struct eth_addr *gw_mac = RT_NULL;
 //	

@@ -583,9 +583,77 @@ int config_dev_by_at(struct usbh_rndis *dev_cfg_class)
 		return -1;
 	}
 	
+	/* checkout nat mode */
+	send_tm = AT_CMD_SEND_MAX_TIME;
+	do{
+		memset(tmp, 0, sizeof(tmp));
+		sprintf(tmp, "AT+QCFG=\"nat\"\r\n");
+		USB_LOG_INFO("send cmd:%s, send_tm:%d \r\n", tmp, send_tm);
+		ret = usbh_rndis_dev_cfg_bulk_out_transfer(dev_cfg_class, (uint8_t*)&tmp, strlen(tmp), 5000);
+		if(ret < 0)
+		{
+				usb_osal_msleep(1000);
+				send_tm--;
+				continue;
+		}
+		memset(tmp, 0, sizeof(tmp));
+		ret = usbh_rndis_dev_cfg_bulk_in_transfer(dev_cfg_class, (uint8_t*)&tmp, sizeof(tmp), 5000);
+		USB_LOG_INFO("resp:%s\r\n", tmp);
+		if((tp = strstr(tmp, "111")) != NULL)
+		{
+			USB_LOG_INFO("checkout nat mode success\r\n");
+			break;
+		}
+		send_tm--;
+		usb_osal_msleep(500);
+	}while(send_tm);
+	
+	if(send_tm <= 0)
+	{
+		USB_LOG_ERR("RNDIS Call fail\r\n");
+		return 0;
+	}
+	
 	usb_osal_msleep(500);
 	return 0;
 }
+
+void send_at_cmd(int argc, char* cmd[])
+{
+		uint8_t send_tm = 0;
+		char tmp[128] = {0};
+		int ret = 0;
+		char* tp = NULL;
+		
+		if(argc != 2) return;
+		
+		
+		
+		if(dev_cfg_class)
+		{
+				send_tm = 3;
+				do{
+					memset(tmp, 0, sizeof(tmp));
+					sprintf(tmp, "%s\r\n", cmd[1]);
+					USB_LOG_INFO("send cmd:%s  --- %s, send_tm:%d \r\n", tmp, cmd[1], send_tm);
+					ret = usbh_rndis_dev_cfg_bulk_out_transfer(dev_cfg_class, (uint8_t*)tmp, strlen(tmp), 3000);
+					if(ret < 0)
+					{
+							usb_osal_msleep(1000);
+							send_tm--;
+							continue;
+					}
+					memset(tmp, 0, sizeof(tmp));
+					ret = usbh_rndis_dev_cfg_bulk_in_transfer(dev_cfg_class, (uint8_t*)tmp, sizeof(tmp), 5000);
+					USB_LOG_INFO("resp:%s\r\n", tmp);
+					
+					send_tm--;
+					usb_osal_msleep(1000);
+				}while(send_tm);
+		}
+}
+
+MSH_CMD_EXPORT(send_at_cmd, "send at cmd");
 #endif
 
 static int usbh_rndis_connect(struct usbh_hubport *hport, uint8_t intf)
@@ -654,21 +722,21 @@ static int usbh_rndis_connect(struct usbh_hubport *hport, uint8_t intf)
     }
 			
 		ret = config_dev_by_at(dev_cfg_class);
-		if(dev_cfg_class)
-		{
-				if (dev_cfg_class->bulkin) {
-					 usbh_kill_urb(&dev_cfg_class->bulkin_urb);
-        }
+//		if(dev_cfg_class)
+//		{
+//				if (dev_cfg_class->bulkin) {
+//					 usbh_kill_urb(&dev_cfg_class->bulkin_urb);
+//        }
 
-        if (dev_cfg_class->bulkout) {
-					usbh_kill_urb(&dev_cfg_class->bulkout_urb);
-        }
-				
-        usb_free(dev_cfg_class);
+//        if (dev_cfg_class->bulkout) {
+//					usbh_kill_urb(&dev_cfg_class->bulkout_urb);
+//        }
+//				
+//        usb_free(dev_cfg_class);
 
-        hport->config.intf[intf+2].priv = NULL;
-        hport->config.intf[intf + 3].priv = NULL;
-		}
+//        hport->config.intf[intf+2].priv = NULL;
+//        hport->config.intf[intf + 3].priv = NULL;
+//		}
 		
 		if(ret != 0)
 		{

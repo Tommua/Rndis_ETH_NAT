@@ -318,8 +318,6 @@ void usbh_rndis_stop(struct usbh_rndis *rndis_class)
 			usb_rndis_rx_handle = NULL;
 		}
 		
-		
-		ip_nat_init();
 		remove_nat();
 		eth_device_deinit(&g_rndis_dev);
 }
